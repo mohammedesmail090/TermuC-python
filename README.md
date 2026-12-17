@@ -23,6 +23,19 @@ TermuC is a simple C/C++ IDE backed on Termux. Based on [MrIkso/CodeEditor](//gi
 
 This app uses `com.termux.RUN_COMMAND` to call Termux to run command, and run `clangd` language server with `netcat`, which builds an insistent I/O channel, offering functions as diagnosing and compilation.
 
+## Python support (pylsp)
+
+`.py` files are served by the [python-lsp-server](https://github.com/python-lsp/python-lsp-server) the same way C/C++ files are served by `clangd`: it is started in Termux through `netcat` on **port + 1** of the configured server port (default `48456`), so both servers can run at the same time. Install it in Termux once:
+
+```sh
+pkg install python
+pip install "python-lsp-server[pyflakes,pycodestyle,autopep8,rope]"
+# if pip refuses (externally-managed-environment):
+pip install --break-system-packages "python-lsp-server[pyflakes,pycodestyle,autopep8,rope]"
+```
+
+Completion, signature help, diagnostics, goto definition, highlighting of the symbol under the cursor and formatting (autopep8/yapf) come from `pylsp`; symbol renaming needs the `rope` extra. If `pylsp` is not installed or stops, the built-in word completion is used for Python files again.
+
 ## Features
 
 - [x] Highlighting

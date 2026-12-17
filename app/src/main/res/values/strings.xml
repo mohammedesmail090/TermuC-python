@@ -89,7 +89,8 @@
         />IBO="\"Setup 'ignore battery optimizations' (Press ENTER)\"";<i
         />SBP=\"Setup &amp; Background pop-ups permissions\";<i
         />ALE="\"Setup 'allow-external-apps'\"";<i
-        />ICL=Install\\ Clang;</string>
+        />ICL=Install\\ Clang;<i
+        />IPY=Install\\ pylsp;</string>
 	<string name="initialized">Initialized</string>
 	<string name="request_failed">Request permissions failed</string>
 	<string name="parse_failed">Configuration parse failed!</string>

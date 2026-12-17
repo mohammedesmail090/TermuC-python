@@ -217,7 +217,8 @@ public class AutoPanelAdapter extends BaseAdapter  {
             case 2:
             case 3:
             case 4: return R.string.icon_method;
-            case 5: return R.string.icon_field;
+            case 5:
+            case 10: return R.string.icon_field;
             case 6: return R.string.icon_variable;
             case 7: return R.string.icon_class;
             case 8: return R.string.icon_interface;

@@ -120,7 +120,7 @@ public class AutoCompletePanel implements OnItemClickListener {
 		ListItem itm = _adapter.getItem(pos);
 		Deque<Edit> edits = itm.edits;
 		if (edits.isEmpty()) {
-			String text = itm.label;
+			String text = itm.insert != null && !itm.insert.isEmpty() ? itm.insert : itm.label;
 			int idx = text.indexOf('(');
 			if (idx >= 0)
 				text = text.substring(0, idx+1);
@@ -163,6 +163,102 @@ public class AutoCompletePanel implements OnItemClickListener {
             _height = height;
             _autoCompletePanel.setHeight(height);
         }
+    }
+
+    // Python: the last server answer, reused while the same word is being typed
+    private ArrayList<ListItem> _cache;
+    private int _reqId = 1000, _reqStart = -1;
+    private String _reqPrefix = "", _typed = "";
+    private long _reqTime;
+    private boolean _waiting;
+
+    private static int wordStart(CharSequence doc, int caret) {
+        while (caret > 0 && Character.isUnicodeIdentifierPart(doc.charAt(caret - 1)))
+            caret--;
+        return caret;
+    }
+
+    /** Returns the id for a new completion request, or -1 if none is needed. */
+    public int newRequest(Document doc, int caret, char typed) {
+        int start = wordStart(doc, caret);
+        String prefix = doc.subSequence(start, caret).toString();
+        if (typed != '.') {
+            if (prefix.isEmpty())
+                return -1;
+            if (start == _reqStart && prefix.startsWith(_reqPrefix)
+                    && (_cache != null || _waiting && System.currentTimeMillis() - _reqTime < 3000))
+                return -1;
+        }
+        _cache = null;
+        _waiting = true;
+        _reqStart = start;
+        _reqPrefix = prefix;
+        _reqTime = System.currentTimeMillis();
+        return ++_reqId;
+    }
+
+    public void serverResult(int id, ArrayList<ListItem> l) {
+        if (id != _reqId)
+            return; // answer to an outdated request
+        _waiting = false;
+        for (ListItem it : l)
+            it.edits.clear();
+        _cache = l;
+        int caret = _textField.getCaretPosition();
+        Document doc = _textField.getText();
+        if (wordStart(doc, caret) == _reqStart)
+            showCached(doc.subSequence(_reqStart, caret).toString());
+    }
+
+    private boolean showCached(String word) {
+        if (_cache == null)
+            return false;
+        String low = word.toLowerCase();
+        ArrayList<ListItem> out = new ArrayList<>();
+        for (ListItem it : _cache) {
+            String name = it.insert != null && !it.insert.isEmpty() ? it.insert : it.label;
+            if (name != null && name.toLowerCase().startsWith(low))
+                out.add(it);
+        }
+        if (out.isEmpty())
+            return false;
+        _off = word.length();
+        _adapter.abort();
+        update(out);
+        return true;
+    }
+
+    public void invalidate() {
+        _cache = null;
+        _waiting = false;
+        _reqStart = -1;
+    }
+
+    public void update(CharSequence constraint, int caret) {
+        Language lang = Tokenizer.getLanguage();
+        String input = constraint.toString();
+        List<String> words = lang.complete(input);
+        if (words == null) { // other languages: unchanged behaviour
+            if (input.endsWith("."))
+                dismiss();
+            else
+                update(constraint);
+            return;
+        }
+        String word = input.substring(input.lastIndexOf('.') + 1);
+        if (wordStart(_textField.getText(), caret) == _reqStart
+                && word.startsWith(_reqPrefix) && showCached(word))
+            return;
+        ArrayList<ListItem> out = new ArrayList<>();
+        for (String w : words) {
+            ListItem it = new ListItem();
+            it.label = w;
+            it.kind = w.endsWith("()") ? 2 : 0;
+            out.add(it);
+        }
+        _off = word.length();
+        _adapter.abort();
+        update(out);
     }
 
     public void update(CharSequence constraint) {

@@ -72,6 +72,11 @@ public abstract class Language
 		return _basesMap.get(name);
 	}
 	
+	/** Language-specific built-in completion; null means use the generic word lists. */
+	public java.util.List<String> complete(String input) {
+		return null;
+	}
+
 	public String[] getKeywords()
 	{
 		return _keyword;

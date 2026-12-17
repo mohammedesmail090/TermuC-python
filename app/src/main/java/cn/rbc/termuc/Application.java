@@ -36,7 +36,8 @@ public class Application extends android.app.Application {
 	public static int lsp_port, textsize, tabsize;
 
     MainHandler hand;
-    Lsp lsp;
+    Lsp lsp;   // clangd: C / C++
+    Lsp pylsp; // pylsp: Python
     Uri treeUri;
     private Map<String,Document> ls;
     private static Application app;
@@ -54,11 +55,23 @@ public class Application extends android.app.Application {
     @Override
     public void onTerminate() {
         lsp.end();
+        if (pylsp != null)
+            pylsp.end();
         ls.clear();
         super.onTerminate();
         ls = null;
         app = null;
         customTypeface = null;
+    }
+
+    /** The language server that serves files of the given EditFragment type. */
+    Lsp lspFor(int type) {
+        return (type & EditFragment.TYPE_MASK) == EditFragment.TYPE_PYTHON ? pylsp : lsp;
+    }
+
+    /** The language server a message came from (see Lsp.KIND_*). */
+    Lsp lspOfKind(int kind) {
+        return kind == Lsp.KIND_PY ? pylsp : lsp;
     }
 
     void store(String key, Document obj) {

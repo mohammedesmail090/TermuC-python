@@ -513,7 +513,8 @@ DialogInterface.OnDismissListener, Runnable {
 			mCaretSpan.first--;
             //editOff--;
         }*/
-		mAutoCompletePanel.dismiss(); 
+		mAutoCompletePanel.dismiss();
+		mAutoCompletePanel.invalidate();
         mScroller.abortAnimation();
         mSigHelpPanel.hide();
 	}
@@ -541,12 +542,12 @@ DialogInterface.OnDismissListener, Runnable {
 		char ch = text.charAt(0);
         mScroller.abortAnimation();
 		if (isAutoCompeted) {
-			if (cursorPosition - curr > 0 && Character.isLetterOrDigit(ch))
+			if (cursorPosition - curr > 0 && (Character.isLetterOrDigit(ch) || ch == '_' || ch == '.'))
 			//是否开启代码提示
 			// log("subSequence:"+hDoc.subSequence(curr, caretPosition - curr));
 			// if (isAutoCompeted) {
 			// Log.i("AutoCompete", text+" "+cursorPosition+" "+curr);
-                mAutoCompletePanel.update(hDoc.subSequence(curr, cursorPosition));
+                mAutoCompletePanel.update(hDoc.subSequence(curr, cursorPosition), cursorPosition);
 			// }
 			else
 				mAutoCompletePanel.dismiss();

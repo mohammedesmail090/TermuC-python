@@ -67,9 +67,16 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
 		}
 		if (app.lsp == null) {
             app.lsp = new Lsp();
+            app.pylsp = new Lsp(Lsp.KIND_PY);
 			app.hand = new MainHandler(this);
 		} else
 			app.hand.updateActivity(this);
+	}
+
+	/** Start a language server and run the initialize handshake. */
+	private void startLsp(Lsp lsp) {
+		lsp.start(this, Application.getInstance().hand);
+		lsp.initialize(Project.rootPath);
 	}
 
 	private void showFrag(Fragment frag) {
@@ -459,10 +466,9 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
             Application app = Application.getInstance();
             Lsp lsp;
             EditFragment ef = new EditFragment(f, _i);
-			if ("s" == Application.completion && ef.hasLsp() && (lsp=app.lsp).isEnded()) {
+			if ("s" == Application.completion && ef.hasLsp() && (lsp=app.lspFor(_i)).isEnded()) {
 				lsp.end();
-				lsp.start(this, app.hand);
-				lsp.initialize(Project.rootPath);
+				startLsp(lsp);
 			}
 			FragmentTransaction mts = getFragmentManager().beginTransaction();
 			mts.add(R.id.editFrag, ef, _it);
@@ -497,21 +503,34 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
 		String pth = transStr;
 		FragmentManager fm = getFragmentManager();
 		FragmentTransaction fts = fm.beginTransaction();
-        Lsp lsp = Application.getInstance().lsp;
+        Application app = Application.getInstance();
+        Lsp lsp = app.lsp;
 		for (int i=0;i < hda.getCount();) {
 			String str = hda.getItem(i);
 			if (str.equals(pth)) {
 				i++;
 			} else {
 				hda.remove(str);
-				fts.remove(fm.findFragmentByTag(str));
-				lsp.didClose(new File(str));
+				EditFragment old = (EditFragment)fm.findFragmentByTag(str);
+				fts.remove(old);
+				app.lspFor(old.type).didClose(new File(str));
 			}
 		}
 		boolean s = "s" == Application.completion;
 		if (s && lsp.isEnded()) {
-			lsp.start(this, Application.getInstance().hand);
-			lsp.initialize(Project.rootPath);
+			startLsp(lsp);
+		}
+		if (s && app.pylsp.isEnded()) {
+			// pylsp is only started when the project actually has Python files
+			boolean py = false;
+			for (String i:opens) {
+				File pf = new File(i);
+				if ((EditFragment.fileType(pf) & EditFragment.TYPE_MASK) == EditFragment.TYPE_PYTHON) {
+					py = true;
+					break;
+				}
+			}
+			if (py) startLsp(app.pylsp);
 		}
 		int tp;
 		EditFragment ef = null;
@@ -598,18 +617,20 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
 				Project.close();
 				FragmentManager fm = getFragmentManager();
 				FragmentTransaction trans = fm.beginTransaction();
-                Lsp lsp = Application.getInstance().lsp;
+                Application app = Application.getInstance();
 				for (int i=0,l=hda.getCount();i<l;i++) {
 					String s = hda.getItem(i);
-					trans.remove(fm.findFragmentByTag(s));
-					lsp.didClose(new File(s));
+					EditFragment old = (EditFragment)fm.findFragmentByTag(s);
+					trans.remove(old);
+					app.lspFor(old.type).didClose(new File(s));
 				}
                 hda.clear();
 				trans.commit();
 				lastFrag = null;
 				appMenu.findItem(R.id.prj).setEnabled(false);
 				setFileRunnable(false);
-				lsp.end();
+				app.lsp.end();
+				app.pylsp.end();
 				break;
 			case R.id.settings:
 				Intent it = new Intent(this, SettingsActivity.class);
@@ -660,7 +681,7 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
         tran.remove(frg);
         tran.commit();
         Application app = Application.getInstance();
-        app.lsp.didClose(frg.getFile());
+        app.lspFor(frg.type).didClose(frg.getFile());
         app.hand.cacheData.remove(file);
         app.load(file);
     }
@@ -804,10 +825,28 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
 					if (chg) {
 						lsp.end();
 						if (s) {
-							lsp.start(this, app.hand);
-							lsp.initialize(Project.rootPath);
+							startLsp(lsp);
 						}
 						chg = s;
+					}
+					// pylsp follows the same switch, but only runs while Python files are open
+					boolean pyOpen = false;
+					FragmentManager pfm = getFragmentManager();
+					for (int i=hda.getCount() - 1;i >= 0;i--) {
+						EditFragment pf = (EditFragment)pfm.findFragmentByTag(hda.getItem(i));
+						if (pf != null && pf.isPython()) {
+							pyOpen = true;
+							break;
+						}
+					}
+					Lsp pylsp = app.pylsp;
+					boolean pchg = s == pylsp.isEnded();
+					if (!s && pchg) {
+						pylsp.end();
+					} else if (s && pyOpen && pchg) {
+						startLsp(pylsp);
+					} else {
+						pchg = false;
 					}
 					FragmentManager fm = getFragmentManager();
 					Typeface tf = Application.typeface();
@@ -816,7 +855,7 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
 						TextEditor ed = f.getView();
                         ed.setPureMode(Application.pure_mode);
 						ed.setFormatter(s ? f : null);
-						ed.setAutoComplete("l" == Application.completion);
+						ed.setAutoComplete(f.localCompletion());
 						ed.setTypeface(tf);
 						ed.setWordWrap(Application.wordwrap);
 						ed.setShowNonPrinting(Application.whitespace);
@@ -824,7 +863,7 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
 						ed.setTabSpaces(Application.tabsize);
                         ed.setSuggestion(Application.suggestion);
                         ed.setAutoCaps(Application.auto_caps);
-                        if (chg) f.onOpen(ed.getText());
+                        if (f.isPython() ? pchg && s : chg) f.onOpen(ed.getText());
 					}
                     notifyNavModeChanged();
                     ((KeyPanel)keys.getChildAt(0)).resetKeys(Application.syms);

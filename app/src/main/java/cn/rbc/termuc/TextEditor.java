@@ -243,7 +243,10 @@ public class TextEditor extends FreeScrollingTextField  {
             pos -= doc.getLineOffset(line);
             MainActivity act = (MainActivity)getContext();
             String fl = act.getTag(act.getActionBar().getSelectedNavigationIndex());
-            Application.getInstance().lsp.definition(new File(fl), line, pos);
+            android.app.Fragment fr = act.getFragmentManager().findFragmentByTag(fl);
+            Lsp ls = fr instanceof EditFragment ? ((EditFragment)fr).lsp()
+                : Application.getInstance().lsp;
+            ls.definition(new File(fl), line, pos);
             ((EditorNavigationMethod)mNavMethod).intercept = true;
             return true;
         }

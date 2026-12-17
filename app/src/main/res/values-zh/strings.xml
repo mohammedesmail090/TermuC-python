@@ -89,7 +89,8 @@
         />IBO=设置禁用电池优化（请按回车）;<i
         />SBP=设置关联启动与后台弹出权限（请按回车）;<i
         />ALE=设置allow-external-apps;<i
-        />ICL=安装Clang;</string>
+        />ICL=安装Clang;<i
+        />IPY=安装Python与pylsp;</string>
 	<string name="initialized">已配置</string>
 	<string name="request_failed">申请权限失败</string>
 	<string name="parse_failed">配置文件解析失败！</string>

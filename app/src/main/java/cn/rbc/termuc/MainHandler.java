@@ -46,6 +46,7 @@ public class MainHandler extends Handler {
     SGNHELP = "signatureHelpProvider",
     SIGS = "signatures",
 	TEDIT = "textEdit",
+    INS = "insertText",
     TITLE = "title",
     TOKTYPE = "tokenTypes",
 	TG = "triggerCharacters",
@@ -66,24 +67,35 @@ public class MainHandler extends Handler {
 
 	@Override
 	public void handleMessage(Message msg) {
-        Lsp lsp = Application.getInstance().lsp;
+        // Which server (clangd / pylsp) sent this message
+        final boolean py = msg.arg1 == Lsp.KIND_PY;
+        Lsp lsp = Application.getInstance().lspOfKind(msg.arg1);
 		switch (msg.what) {
 			case Lsp.INITIALIZE:
-				lsp.initialized();
+				// "initialized" is sent by Lsp itself once the handshake reply arrives
 				break;
+			case Lsp.READY:
+				return;
 			case Lsp.ERROR:
                 synchronized(this) {
-                    cacheData.clear();
-                    Tokenizer.getLanguage().setTypes(EditFragment.DEFTYPES);
+                    if (!py) {
+                        cacheData.clear();
+                        Tokenizer.getLanguage().setTypes(EditFragment.DEFTYPES);
+                    }
                     if (ma == null) return;
 					FragmentManager fm = ma.getFragmentManager();
 					for (int i=ma.getItemCount()-1;i>=0;i--) {
 						Fragment f = fm.findFragmentByTag(ma.getTag(i));
 						if (f==null) continue;
+						// only touch the files served by the server that went away
+						if (((EditFragment)f).isPython() != py) continue;
 						TextEditor te = (TextEditor)f.getView();
 						Document doc = te.getText();
 						doc.setDiag(null);
 						doc.setHighlights(null);
+						// pylsp missing/crashed: fall back to the built-in word completion
+						if (py && "s" == Application.completion)
+							te.setAutoComplete(true);
                         if (f.isVisible())
 						    te.postInvalidateOnAnimation();
 					}
@@ -125,6 +137,10 @@ public class MainHandler extends Handler {
                                     ((List)tmp1).add(n);
 								break;
 							case KIND: {
+                                if (jr.peek() == NULL) {
+                                    jr.nextNull();
+                                    break;
+                                }
                                 int i = jr.nextInt();
 								if (tmp2 instanceof ListItem)
 									((ListItem)tmp2).kind = i;
@@ -250,6 +266,13 @@ public class MainHandler extends Handler {
 								jr.beginObject();
 								stack.push(n);
 								break;
+                            case INS:
+                                if (jr.peek() == STRING) {
+                                    n = jr.nextString();
+                                    if (tmp2 instanceof ListItem)
+                                        ((ListItem)tmp2).insert = n;
+                                } else jr.skipValue();
+                                break;
                             case ACTSIG:
                                 sl = jr.nextInt();
                                 break;
@@ -430,7 +453,10 @@ public class MainHandler extends Handler {
 							case IT: {
                                 TextEditor ed = ma.getEditor();
 								AutoCompletePanel pan = ed.getAutoCompletePanel();
-                                pan.update((ArrayList<ListItem>)tmp1);
+                                if (py)
+                                    pan.serverResult(id, (ArrayList<ListItem>)tmp1);
+                                else
+                                    pan.update((ArrayList<ListItem>)tmp1);
                                 if (pan.isShow()) {
                                     ed.getSigHelpPanel().hide();
                                 }

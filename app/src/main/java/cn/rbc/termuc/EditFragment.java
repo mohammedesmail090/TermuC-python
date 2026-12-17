@@ -106,9 +106,7 @@ TextEditor.OnEditedListener {
 		if ((type & TYPE_MASK) != TYPE_TXT) {
 			if (hasLsp() && "s" == Application.completion)
 				editor.setFormatter(this);
-			// Python has no language server yet, so fall back to local completion
-			editor.setAutoComplete("l" == Application.completion
-				|| isPython() && "s" == Application.completion);
+			editor.setAutoComplete(localCompletion());
 		}
 		lastModified = FileHelper.lastModified(fl);
 		return editor;
@@ -131,7 +129,23 @@ TextEditor.OnEditedListener {
     }
 
     final boolean hasLsp() {
-        return (type & (TYPE_C|TYPE_CPP)) != 0;
+        return (type & (TYPE_C|TYPE_CPP|TYPE_PYTHON)) != 0;
+    }
+
+    /** The language server (clangd or pylsp) responsible for this file. */
+    final Lsp lsp() {
+        return Application.getInstance().lspFor(type);
+    }
+
+    /**
+     * Whether the built-in word completion should be used. It is used in "local" mode and,
+     * for Python, also as a fallback while pylsp is not running (not installed / not ready yet).
+     */
+    final boolean localCompletion() {
+        if ("l" == Application.completion)
+            return true;
+        // Python always keeps the instant built-in list; pylsp results replace it when they arrive
+        return isPython() && "s" == Application.completion;
     }
 
     private void invalidateType() {
@@ -167,7 +181,8 @@ TextEditor.OnEditedListener {
 
     @Override
 	public void updateCaret(int caretIndex) {
-        if ("s" != Application.completion || !hasLsp()) return;
+        // jedi makes "highlight on every caret move" expensive, so Python skips it
+        if ("s" != Application.completion || !hasLsp() || isPython()) return;
         // in lsp
         TextEditor ed = getView();
 		Document text = ed.getText();
@@ -177,7 +192,7 @@ TextEditor.OnEditedListener {
 			text.setHighlights(null);
 			return;
 		}
-		Lsp ls = Application.getInstance().lsp;
+		Lsp ls = lsp();
 		int stl = text.findLineNumber(caretIndex);
 		int stc = caretIndex - text.getLineOffset(stl);
 		ls.documentHighlight(fl, stl, stc);
@@ -188,7 +203,7 @@ TextEditor.OnEditedListener {
         if (!hasLsp()) return;
         TextEditor ed = getView();
 		int start = ed.getSelectionStart(), end = ed.getSelectionEnd();
-		Lsp lsp = Application.getInstance().lsp;
+		Lsp lsp = lsp();
         if (start == end)
 			lsp.formatting(fl, width, ed.isUseSpace());
 		else {
@@ -247,12 +262,19 @@ TextEditor.OnEditedListener {
 		}
 		range.msg = c;
 		changes.add(range);
-		Lsp lsp = Application.getInstance().lsp;
+		Lsp lsp = lsp();
 		lsp.didChange(fl, ++mVer, changes);
 		// when inserting text and typing, call for completion
 		if (ins && typ && c.length() == 1) {
             lsp.signatureHelpTry(fl, range.enl, range.enc + 1, c.charAt(0), editor.getSigHelpPanel().isShowing());
-			lsp.completionTry(fl, range.enl, range.enc + 1, c.charAt(0));
+			if (!isPython())
+				lsp.completionTry(fl, range.enl, range.enc + 1, c.charAt(0), Lsp.COMPLETION);
+			else {
+				// one request per word; further letters are filtered locally
+				int id = editor.getAutoCompletePanel().newRequest(text, start + 1, c.charAt(0));
+				if (id >= 0)
+					lsp.completionTry(fl, range.enl, range.enc + 1, c.charAt(0), id);
+			}
         }
         // TODO: support sematicTokensDelta
         lsp.semanticTokensFull(fl);
@@ -287,10 +309,15 @@ TextEditor.OnEditedListener {
         }
 	}
 
+    private String languageId() {
+        if (isPython()) return "python";
+        return (type & TYPE_C) != 0 ? "c" : "cpp";
+    }
+
     public void onOpen(Document doc) {
         if (hasLsp()) {
-            Lsp lsp = Application.getInstance().lsp;
-            lsp.didOpen(fl, (type & TYPE_C) != 0 ? "c" : "cpp", doc.toString());
+            Lsp lsp = lsp();
+            lsp.didOpen(fl, languageId(), doc.toString());
             lsp.semanticTokensFull(fl);
         }
     }
@@ -309,14 +336,14 @@ TextEditor.OnEditedListener {
                 l = doc.findRowNumber(pos);
                 c = doc.getRowOffset(l);
             }
-            Application.getInstance().lsp.rename(fl, l, pos - c, transT.getText().toString());
+            lsp().rename(fl, l, pos - c, transT.getText().toString());
             return;
         }
 		try {
 			Document cs = load(ed);
             ed.mCtrlr.determineSpans();
             if ("s" == Application.completion && hasLsp()) {
-			    Lsp lsp = Application.getInstance().lsp;
+			    Lsp lsp = lsp();
                 lsp.didChange(fl, 0, cs.toString());
                 lsp.semanticTokensFull(fl);
             }
@@ -366,7 +393,7 @@ TextEditor.OnEditedListener {
         lastModified = FileHelper.lastModified(fl);
         getView().setEdited(doc.getMarkedVersion() != doc.getCurrentVersion());
         if ("s" == Application.completion && hasLsp()) {
-            Application.getInstance().lsp.didSave(fl);
+            lsp().didSave(fl);
         }
     }
 
@@ -482,7 +509,7 @@ TextEditor.OnEditedListener {
         List<ErrSpan> dg;
         if ((dg = te.getText().getDiag()) != null && dg.size()>0) {
             // before
-            Lsp lsp = Application.getInstance().lsp;
+            Lsp lsp = lsp();
             int stl, stc, enl, enc;
             Document doc = te.getText();
             if (doc.isWordWrap()) {
@@ -536,7 +563,7 @@ TextEditor.OnEditedListener {
                     Document doc = ed.getText();
                     int line = doc.findLineNumber(pos);
                     int off = pos-doc.getLineOffset(line);
-                    Application.getInstance().lsp.definition(fl, line, off);
+                    lsp().definition(fl, line, off);
                 }
                 p1.finish();
                 break;
@@ -577,7 +604,7 @@ TextEditor.OnEditedListener {
                     break;
                 List<Command> cmds = (List<Command>)p1.getTag();
                 if (cmds != null && id < cmds.size()) {
-                    Application.getInstance().lsp.executeCommand(cmds.get(id));
+                    lsp().executeCommand(cmds.get(id));
                     p1.finish();
                 }
                 break;

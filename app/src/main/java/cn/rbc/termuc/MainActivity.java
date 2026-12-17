@@ -111,7 +111,7 @@ HeaderAdapter.OnChangedListener, View.OnLayoutChangeListener {
                 | View.SYSTEM_UI_FLAG_FULLSCREEN);
         }
         super.onCreate(savedInstanceState);
-        ContextThemeWrapper themedContext = new ContextThemeWrapper(getBaseContext(), android.R.style.Theme_Holo);
+        ContextThemeWrapper themedContext = new ContextThemeWrapper(getBaseContext(), android.R.style.Theme_Material);
         hda = new HeaderAdapter(themedContext, R.layout.header_item);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
             hda.setDropDownViewTheme(themedContext.getTheme());

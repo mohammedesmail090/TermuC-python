@@ -218,7 +218,10 @@ public class Utils {
     }
 
     public static void setNightMode(Context ctx, String thm) {
-        ctx.setTheme("s".equals(thm) ?R.style.AppThemeDayNight:
+        ctx.setTheme("vs".equals(thm) ? R.style.ThemeVs:
+                     "vsc".equals(thm) ? R.style.ThemeVsCode:
+                     "cb".equals(thm) ? R.style.ThemeCodeBlocks:
+                     "s".equals(thm) ?R.style.AppThemeDayNight:
                      "l".equals(thm) ?R.style.AppTheme:
                      R.style.AppThemeDark);
     }

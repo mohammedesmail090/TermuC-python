@@ -4,11 +4,17 @@
         <item>@string/light</item>
         <item>@string/dark</item>
         <item>@string/sys</item>
+        <item>Visual Studio</item>
+        <item>VS Code</item>
+        <item>Code::Blocks</item>
     </string-array>
     <string-array name="v_themes">
         <item>l</item>
         <item>d</item>
         <item>s</item>
+        <item>vs</item>
+        <item>vsc</item>
+        <item>cb</item>
     </string-array>
     <string name="def_thm">s</string>
 </resources>

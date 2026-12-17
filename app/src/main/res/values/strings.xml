@@ -121,6 +121,18 @@
         <item>Visual Studio</item>
         <item>VS Code</item>
         <item>Code::Blocks</item>
+        <item>Atom One Dark</item>
+        <item>Atom One Light</item>
+        <item>Dracula</item>
+        <item>Monokai</item>
+        <item>Nord</item>
+        <item>Tokyo Night</item>
+        <item>Gruvbox</item>
+        <item>Solarized Dark</item>
+        <item>GitHub Light</item>
+        <item>Hacker Green</item>
+        <item>Hacker Amber</item>
+        <item>Midnight Ocean</item>
     </string-array>
     <string-array name="v_themes">
         <item>l</item>
@@ -128,6 +140,18 @@
         <item>vs</item>
         <item>vsc</item>
         <item>cb</item>
+        <item>atom</item>
+        <item>atoml</item>
+        <item>drac</item>
+        <item>mono</item>
+        <item>nord</item>
+        <item>tokyo</item>
+        <item>gruv</item>
+        <item>solar</item>
+        <item>github</item>
+        <item>matrix</item>
+        <item>amber</item>
+        <item>ocean</item>
     </string-array>
     <string name="def_thm">l</string>
 	<string-array name="runs">

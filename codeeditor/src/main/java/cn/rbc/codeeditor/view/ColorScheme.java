@@ -21,7 +21,8 @@ public abstract class ColorScheme {
         FOREGROUND, BACKGROUND, BACKGROUND_PURE, SELECTION_FOREGROUND,
         SELECTION_BACKGROUND, CARET_FOREGROUND, CARET_BACKGROUND, CARET_DISABLED,
         LINE_HIGHLIGHT, NON_PRINTING_GLYPH, COMMENT, KEYWORD, NAME, NUMBER, STRING,
-        SECONDARY, TYPE, NOTE, OPERATOR, HIGHLIGHT
+        SECONDARY, TYPE, NOTE, OPERATOR, HIGHLIGHT,
+        FUNCTION, CLASSNAME, BUILTIN, SELF, DECORATOR, VARIABLE
     }
 
     protected HashMap<Colorable, Integer> _colors = generateDefaultColors();
@@ -80,6 +81,24 @@ public abstract class ColorScheme {
             case Tokenizer.SINGLE_SYMBOL_LINE_B: //类型
                 element = Colorable.NAME;
                 break;
+            case Tokenizer.FUNCTION:
+                element = Colorable.FUNCTION;
+                break;
+            case Tokenizer.CLASSNAME:
+                element = Colorable.CLASSNAME;
+                break;
+            case Tokenizer.BUILTIN:
+                element = Colorable.BUILTIN;
+                break;
+            case Tokenizer.SELF:
+                element = Colorable.SELF;
+                break;
+            case Tokenizer.DECORATOR:
+                element = Colorable.DECORATOR;
+                break;
+            case Tokenizer.VARIABLE:
+                element = Colorable.VARIABLE;
+                break;
             default:
                 TextWarriorException.fail("Invalid token type");
                 element = Colorable.FOREGROUND;
@@ -112,6 +131,10 @@ public abstract class ColorScheme {
         colors.put(Colorable.NUMBER, PINK); // 数字
         colors.put(Colorable.STRING, DARK_RED); //字符串
         colors.put(Colorable.SECONDARY, 0xff6f008a);//宏定义
+        int[] c = {0xFF795E26, 0xFF267F99, 0xFF0070C1, 0xFFAF00DB, 0xFF808000, 0xFF001080};
+        Colorable[] k = {Colorable.FUNCTION, Colorable.CLASSNAME, Colorable.BUILTIN, Colorable.SELF, Colorable.DECORATOR, Colorable.VARIABLE};
+        for (int i = 0; i < k.length; i++)
+            colors.put(k[i], c[i]);
         return colors;
     }
 

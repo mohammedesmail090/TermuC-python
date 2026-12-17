@@ -22,6 +22,11 @@ public class PythonLexer implements Lexer {
 	private static final Set<String> KEYS = new HashSet<>(Arrays.asList(KEYWORDS));
 	private static final Set<String> TYPESET = new HashSet<>(Arrays.asList(TYPES));
 
+	private static final Set<String> BUILTINS = new HashSet<>(Arrays.asList(("abs all any ascii bin breakpoint callable chr"
+		+ " classmethod compile delattr dir divmod enumerate eval exec filter format getattr globals hasattr hash help hex id"
+		+ " input isinstance issubclass iter len locals map max min next oct open ord pow print property range repr reversed"
+		+ " round setattr slice sorted staticmethod sum super type vars zip __name__").split(" ")));
+
 	private String text = "";
 	private int start, pos;
 
@@ -90,7 +95,7 @@ public class PythonLexer implements Lexer {
 				return string(text.charAt(pos++));
 			if (KEYS.contains(word))
 				return KEYWORD;
-			return TYPESET.contains(word) ? TYPE : IDENTIFIER;
+			return classify(word);
 		}
 		switch (c) {
 			case '(': return LPAREN;
@@ -99,11 +104,41 @@ public class PythonLexer implements Lexer {
 			case ']': return RBRACK;
 			case '{': return LBRACE;
 			case '}': return RBRACE;
+			case '@':
+				if (!Character.isUnicodeIdentifierStart(at(pos)))
+					return OPERATOR;
+				while (at(pos) != '\uFFFF' && (at(pos) == '.' || Character.isUnicodeIdentifierPart(at(pos))))
+					pos++;
+				return DECORATOR;
 			case '.': return DOT;
 			case ',': return COMMA;
 			case ';': return SEMICOLON;
 			default: return OPERATOR;
 		}
+	}
+
+	private int classify(String word) {
+		if (word.equals("self") || word.equals("cls"))
+			return SELF;
+		int b = start - 1;
+		while (b >= 0 && (text.charAt(b) == ' ' || text.charAt(b) == '\t'))
+			b--;
+		if (b >= 4 && text.startsWith("class", b - 4))
+			return CLASSNAME;
+		if (b >= 2 && text.startsWith("def", b - 2))
+			return FUNCTION;
+		if (TYPESET.contains(word))
+			return TYPE;
+		boolean member = b >= 0 && text.charAt(b) == '.';
+		if (!member && BUILTINS.contains(word))
+			return BUILTIN;
+		// "Name" or "NameError" is a class, "MAX_SIZE" is not
+		if (Character.isUpperCase(word.charAt(0)) && !word.equals(word.toUpperCase()))
+			return CLASSNAME;
+		int p = pos;
+		while (at(p) == ' ')
+			p++;
+		return at(p) == '(' ? FUNCTION : VARIABLE;
 	}
 
 	/** Called with pos just after the opening quote. */

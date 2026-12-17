@@ -11,6 +11,13 @@ public class ColorSchemeDark extends ColorScheme
 		setColor(BACKGROUND, 0xFF202020);
         setColor(BACKGROUND_PURE, 0xFF000000);
 		setColor(TYPE, 0xFF99CCEE);
+		setColor(FUNCTION, 0xFFDCDCAA);
+		setColor(CLASSNAME, 0xFF4EC9B0);
+		setColor(BUILTIN, 0xFF4FC1FF);
+		setColor(SELF, 0xFFC586C0);
+		setColor(DECORATOR, 0xFFD7BA7D);
+		setColor(VARIABLE, 0xFF9CDCFE);
+
 		setColor(KEYWORD, 0xFF6AB0E2);
 		setColor(NOTE, 0xFF8AB0E2);
 		setColor(OPERATOR, 0xFF8AB0E2);

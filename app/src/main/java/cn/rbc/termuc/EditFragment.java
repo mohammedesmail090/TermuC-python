@@ -58,12 +58,9 @@ TextEditor.OnEditedListener {
 	public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 		final MainActivity ma = (MainActivity)getActivity();
 		TextEditor editor = ma.newEditor();
-		if ("vs".equals(Application.theme))
-            editor.setColorScheme(cn.rbc.codeeditor.view.ColorSchemePreset.VS);
-        else if ("vsc".equals(Application.theme))
-            editor.setColorScheme(cn.rbc.codeeditor.view.ColorSchemePreset.VSCODE);
-        else if ("cb".equals(Application.theme))
-            editor.setColorScheme(cn.rbc.codeeditor.view.ColorSchemePreset.CODEBLOCKS);
+		cn.rbc.codeeditor.view.ColorScheme preset = cn.rbc.codeeditor.view.ColorSchemePreset.get(Application.theme);
+        if (preset != null)
+            editor.setColorScheme(preset);
         else if ("d".equals(Application.theme)
             || "s".equals(Application.theme)
             && ((getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)) {

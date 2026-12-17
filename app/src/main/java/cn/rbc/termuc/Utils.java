@@ -218,10 +218,29 @@ public class Utils {
     }
 
     public static void setNightMode(Context ctx, String thm) {
-        ctx.setTheme("vs".equals(thm) ? R.style.ThemeVs:
-                     "vsc".equals(thm) ? R.style.ThemeVsCode:
-                     "cb".equals(thm) ? R.style.ThemeCodeBlocks:
-                     "s".equals(thm) ?R.style.AppThemeDayNight:
+        int preset = 0;
+        switch (thm) {
+            case "vs": preset = R.style.T_vs; break;
+            case "vsc": preset = R.style.T_vsc; break;
+            case "cb": preset = R.style.T_cb; break;
+            case "atom": preset = R.style.T_atom; break;
+            case "atoml": preset = R.style.T_atoml; break;
+            case "drac": preset = R.style.T_drac; break;
+            case "mono": preset = R.style.T_mono; break;
+            case "nord": preset = R.style.T_nord; break;
+            case "tokyo": preset = R.style.T_tokyo; break;
+            case "gruv": preset = R.style.T_gruv; break;
+            case "solar": preset = R.style.T_solar; break;
+            case "github": preset = R.style.T_github; break;
+            case "matrix": preset = R.style.T_matrix; break;
+            case "amber": preset = R.style.T_amber; break;
+            case "ocean": preset = R.style.T_ocean; break;
+        }
+        if (preset != 0) {
+            ctx.setTheme(preset);
+            return;
+        }
+        ctx.setTheme("s".equals(thm) ?R.style.AppThemeDayNight:
                      "l".equals(thm) ?R.style.AppTheme:
                      R.style.AppThemeDark);
     }

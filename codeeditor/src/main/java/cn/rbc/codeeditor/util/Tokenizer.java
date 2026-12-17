@@ -41,6 +41,7 @@ public class Tokenizer {
      * :ruby_symbol
      */
     public final static int SINGLE_SYMBOL_WORD = 10;
+    public final static int FUNCTION = 60, CLASSNAME = 61, BUILTIN = 62, SELF = 63, DECORATOR = 64, VARIABLE = 65;
     /**
      * Tokens that extend from a single start symbol, inclusive, until the end of line.
      * Up to 2 types of symbols are supported per language, denoted by A and B
@@ -214,6 +215,21 @@ public class Tokenizer {
 							case Lexer.FLOATING_POINT_LITERAL:
                                 ltype = NUMBER;
 								break;
+							case Lexer.FUNCTION:
+							case Lexer.CLASSNAME:
+							case Lexer.VARIABLE:
+								identifier=lexer.yytext();
+								ltype = type==Lexer.FUNCTION ? FUNCTION : type==Lexer.CLASSNAME ? CLASSNAME : VARIABLE;
+								break;
+							case Lexer.BUILTIN:
+								ltype = BUILTIN;
+								break;
+							case Lexer.SELF:
+								ltype = SELF;
+								break;
+							case Lexer.DECORATOR:
+								ltype = DECORATOR;
+								break;
 							case Lexer.IDENTIFIER:
 								identifier=lexer.yytext();
                                 if (language.isType(identifier)) {
@@ -221,7 +237,11 @@ public class Tokenizer {
                                     identifier = null;
                                     break;
                                 }
-                                ltype = NORMAL;
+                                // C-like languages: a name followed by "(" is a function
+                                int p = idx + lexer.yylength();
+                                while (p < _hDoc.length() && _hDoc.charAt(p) == ' ')
+                                    p++;
+                                ltype = p < _hDoc.length() && _hDoc.charAt(p) == '(' ? FUNCTION : VARIABLE;
 								break;
 								// symbols
 							case Lexer.LPAREN:// (

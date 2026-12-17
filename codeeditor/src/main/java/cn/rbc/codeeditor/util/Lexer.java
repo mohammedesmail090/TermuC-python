@@ -4,6 +4,7 @@ import java.io.*;
 public interface Lexer
 {
 	int EOF = 0,
+	FUNCTION=101, CLASSNAME=102, BUILTIN=103, SELF=104, DECORATOR=105, VARIABLE=106, 
 	OPERATOR=1, //运算符
 	IDENTIFIER=2,//标识符
 	INTEGER_LITERAL=3, //整数
